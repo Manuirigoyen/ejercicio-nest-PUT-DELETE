@@ -1,47 +1,37 @@
-import { Injectable } from '@nestjs/common';
-import { Car } from './interfaces/Car.interface';
+import { Injectable, NotFoundException } from '@nestjs/common'; // Agregamos NotFoundException
+import { InjectRepository } from '@nestjs/typeorm';
+import { Repository } from 'typeorm';
+import { User } from './entities/user.entity';
 
 @Injectable()
-export class CarService {
+export class UsuarioService {
+  constructor(
+    @InjectRepository(User)
+    private usersRepository: Repository<User>,
+  ) {}
 
-  private cars: Car[] = [
-    { id: 1, brand: 'Chevrolet Camaro', year: 2006 },
-    { id: 2, brand: 'Ford Mustang', year: 2010 },
-    { id: 3, brand: 'BMW M3', year: 2020 },
-  ];
-
-  //GET 
-  getHelloService(): Car[] {
-    return this.cars;
+  async getHelloService(): Promise<User[]> {
+    return await this.usersRepository.find();
   }
 
-  //POST 
-  postHelloService(newCar: Car): string {
-    console.log("Nuevo auto:", newCar);
-    this.cars.push(newCar);
-    console.log("autos", this.cars);
+  async postHelloService(newUser: User): Promise<string> {
+    await this.usersRepository.save(newUser);
+    return 'Usuario agregado a la base de datos! 🤗';
+  }
+  async deleteHelloService(id: number): Promise<void> {
+    const result = await this.usersRepository.delete(id);
+    if (result.affected === 0) {
+      throw new NotFoundException(`Usuario con id ${id} no encontrado`);
+    }
+  }
+  async putHelloService(id: number, updateUser: User): Promise<User> {
+    const result = await this.usersRepository.update(id, updateUser);
     
-    return 'Auto agregado correctamente!  🤗';
-  }
-
-  //DELETE 
-  deleteHelloService(idCar: number): string {
-    const index = this.cars.findIndex(car => car.id === idCar);
-    if (index !== -1) {
-      this.cars.splice(index, 1);
-      return 'Auto eliminado correctamente!';
+    if (result.affected === 0) {
+      throw new NotFoundException(`Usuario con id ${id} no encontrado`);
     }
-    return 'Auto no encontrado!';
-  }
 
-  // PUT 
-  putHelloService(updateCar: Car): string {
-    const index = this.cars.findIndex(car => car.id === updateCar.id);
-    if (index !== -1) {
-      this.cars[index] = updateCar; 
-      return 'Auto actualizado correctamente!';
-    }
-    return 'Auto no encontrado!';
+    const userUpdated = await this.usersRepository.findOneBy({ id });
+    return userUpdated!;
   }
-
 }
